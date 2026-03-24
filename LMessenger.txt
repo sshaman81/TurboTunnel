@@ -1,0 +1,786 @@
+# Product Requirements Document
+## Project "TurboTunnel" — The AI-Native Tunnel for Modern Developers
+**Version:** 3.0
+**Status:** Active
+**Last Updated:** March 2026
+**Founder context:** Solo developer, employed full-time, building nights and weekends. Cedar Gate pays the bills. TurboTunnel builds the future.
+
+---
+
+## Table of Contents
+
+1. [Executive Summary](#1-executive-summary)
+2. [Honest Project Assessment](#2-honest-project-assessment)
+3. [Competitive Landscape](#3-competitive-landscape)
+4. [Problem Statement](#4-problem-statement)
+5. [Target Audience](#5-target-audience)
+6. [Key Differentiators](#6-key-differentiators)
+7. [Functional Requirements](#7-functional-requirements)
+8. [Non-Functional Requirements](#8-non-functional-requirements)
+9. [Technical Architecture](#9-technical-architecture)
+10. [Security & Abuse Prevention](#10-security--abuse-prevention)
+11. [Monetization Strategy](#11-monetization-strategy)
+12. [Go-To-Market Strategy](#12-go-to-market-strategy)
+13. [Roadmap](#13-roadmap)
+14. [Financial Reality & Personal Goals](#14-financial-reality--personal-goals)
+15. [Open Questions](#15-open-questions)
+16. [Out of Scope](#16-out-of-scope)
+
+---
+
+## 1. Executive Summary
+
+Ngrok has become the Microsoft Word of tunneling — dominant, bloated, and increasingly hostile to the developers who made it popular. TurboTunnel is the fastest, lightest, and most AI-native tunneling alternative on the market.
+
+The product is built on one thesis: **developers deserve a tunnel that works like a tool, not a SaaS subscription gate.**
+
+The primary beachhead is **AI Builders** — developers running autonomous agents, local LLMs, and webhook pipelines who need persistent tunnels that survive reboots. This user did not exist at scale three years ago. They exist now, they are frustrated, and no tunnel product is designed specifically for them.
+
+This is a side project built while employed. The goal is not to raise funding or hire a team. The goal is to reach $7,000–10,000 MRR within 24 months, which at Indian cost of living represents meaningful financial independence and proof that a solo developer can compete with well-funded developer tools companies. Every decision in this document is made with that constraint in mind — solo builder, nights and weekends, ship fast, market harder than you build.
+
+---
+
+## 2. Honest Project Assessment
+
+This section exists because most PRDs lie. This one does not.
+
+**Overall viability rating: 6.5 / 10** — improvable to 8 / 10 with disciplined execution.
+
+### What scores high
+
+**Technical feasibility: 9/10.** The stack is proven. QUIC via quic-go is well-documented, Caddy on-demand TLS is battle-tested, Redis routing is a solved problem. Nothing requires inventing new technology. A strong Go developer can build the MVP in 6–8 weeks alone.
+
+**Market timing: 8/10.** The AI agent explosion in 2025–2026 created a class of developer who needs persistent tunnels that did not exist at scale before. Ngrok has visibly gotten worse for free users at exactly this moment. That combination is rare and real.
+
+**Differentiation: 7/10.** QUIC + zero interstitials + 50 GB free + SSH zero-install + phishing detection is a genuine combination, not a feature list. No competitor has all five.
+
+### What scores low — this is the important part
+
+**Distribution: 4/10.** This is the actual problem. Ngrok has 7 million developers with muscle memory, Stack Overflow answers pointing to it, and YouTube tutorials from 2019 still sending traffic. Getting developers to switch requires being *present at the moment of frustration* — not just being better. That requires SEO, community presence, documentation, and sustained marketing. Not code.
+
+**Monetization timeline: 5/10.** Developer tools convert at 2–3% from free to paid. To reach $7,000 MRR at $7/mo you need ~1,000 Pro users. At 2.5% conversion that is 40,000 active free users. Reaching 40,000 active users from zero typically takes 18–24 months of consistent marketing even with a genuinely good product. Do not quit your job at month 3.
+
+**Competition depth: 5/10.** Ngrok is not the only competitor. The field is more crowded than it appears (see Section 3). The saving grace is that none of the serious competitors have built specifically for AI agents.
+
+### How to move from 6.5 to 8
+
+| Action | Why it moves the needle |
+|---|---|
+| Launch in r/LocalLLaMA before Product Hunt | AI builders are the beachhead. They have the exact pain. Product Hunt is too broad and too noisy. |
+| Write "Why I left Ngrok" on launch day | SEO magnet. Developers Google "ngrok alternative" thousands of times per month. Own that query. |
+| Make the SSH mode insanely good and document it | This is the viral loop. One SSH command in a GitHub README reaches 10,000 developers passively. |
+| Ship in 8 weeks, ugly is fine | The architecture is solid enough to spend 6 months perfecting. Don't. Ship, find 10 real users, learn what is wrong. |
+| Price and bill in USD from day one | Your customers are global. $7/mo is two coffees in the US. Indian pricing signals a hobbyist, not a product. |
+| Treat distribution with the same seriousness as architecture | Most good developer tools die not because the code was bad but because the builder stopped showing up publicly after launch month. |
+
+---
+
+## 3. Competitive Landscape
+
+This section was missing from earlier versions. Knowing your competition precisely is not pessimism — it is how you find the gap to survive in.
+
+### 3.1 The Real Competitors
+
+| Product | Strengths | Weaknesses | Your Angle Against Them |
+|---|---|---|---|
+| **Ngrok** | Brand recognition, 7M+ devs, polished dashboard | Interstitial pages, 1 GB free, ephemeral subdomains, bloated CLI, increasingly expensive | Direct replacement with better free tier and no interstitials |
+| **Cloudflare Tunnel** | Free, trusted brand, enterprise-grade infra, no bandwidth cap | Complex setup (cloudflared daemon + account + DNS config), not developer-friendly for quick use, no SSH zero-install mode, no webhook inspector | Simplicity. `tt tunnel --port 3000` vs Cloudflare's 5-step setup |
+| **Tailscale Funnel** | Free, secure, excellent for team use | Requires Tailscale mesh — not usable for sharing with external users outside your network, no public URL for anonymous access | Public-facing tunnels. Tailscale Funnel is not designed for webhooks or AI agents calling in from the internet |
+| **LocalTunnel** | Open source, simple | Unreliable, no persistent subdomains, no auth, abandoned maintenance | Reliability and persistence |
+| **Bore** | Open source, fast, Rust-based | No TLS, no dashboard, technical-only audience, self-hosted only | Managed service with TLS, dashboard, abuse protection |
+| **frp** | Open source, powerful, self-hosted | Requires your own server, complex config, no managed option | Managed, zero-config |
+| **Expose.dev** | Clean UI, good DX | Limited free tier, smaller community | Better free tier, AI-native features |
+
+### 3.2 The Real Gap
+
+Cloudflare Tunnel is the most serious competitor because it is free and backed by Cloudflare's infrastructure. The reason TurboTunnel can still win: **Cloudflare Tunnel is designed for production deployments, not for developer workflows.** Setting it up requires creating a Cloudflare account, installing cloudflared, running a daemon, configuring DNS, and waiting for propagation. It has no webhook inspector, no zero-install SSH mode, and no AI agent mode. For a developer who just wants to run `tt tunnel --port 3000` and share a URL in 2 seconds, Cloudflare Tunnel is overkill in the wrong direction.
+
+The gap to own is: **simplest possible path from local port to public URL, with the best free tier, built specifically for AI agent workflows.** Nobody owns that space cleanly in 2026.
+
+### 3.3 Positioning Statement
+
+*For AI builders and developers who are frustrated with Ngrok's limitations, TurboTunnel is the tunnel that gets out of your way — persistent URLs, no warning pages, 50 GB free, and native support for agent workflows. Unlike Cloudflare Tunnel which requires infrastructure knowledge to set up, TurboTunnel works with a single command.*
+
+---
+
+## 4. Problem Statement
+
+### 4.1 What Ngrok Gets Wrong in 2026
+
+| Pain Point | Reality |
+|---|---|
+| **Interstitial Warning Pages** | Every free tunnel shows a browser warning. Breaks demos, breaks AI agent flows, breaks webhooks mid-session. |
+| **1 GB Bandwidth Cap** | A single AI agent running overnight can saturate this. Not a power-user problem — a default problem. |
+| **Ephemeral Subdomains** | Every restart generates a new URL. Any hardcoded webhook, agent config, or OAuth redirect URI breaks immediately. |
+| **UDP/Gaming Support** | Ngrok's UDP is paywalled and unreliable. Minecraft servers, IoT sensors, and game servers have no free option. |
+| **CLI Bloat** | Ngrok CLI ships with telemetry, a cloud dashboard, and a background agent process. Startup time has regressed. |
+| **Pricing Wall** | Custom domains, team features, and persistent subdomains require paid plans starting at $8–20/mo. |
+
+### 4.2 What the New AI Builder Needs (That Nobody Has Built For)
+
+The rise of autonomous AI agents — local LLMs, n8n pipelines, Devin-style coding agents, custom GPT actions — created a developer who needs something different from what Ngrok was built for in 2015:
+
+- **Tunnels that survive reboots.** An agent has a webhook URL hardcoded. When the developer restarts their laptop, that URL cannot change.
+- **Machine-readable output.** Agents parse the tunnel URL from stdout. A TUI designed for humans is noise. JSON output is signal.
+- **No interstitials.** An AI agent hitting a Ngrok interstitial page does not know how to click "Continue." It fails silently and the developer debugs for an hour.
+- **Long-running connections.** An agent runs for 6 hours. A tunnel that times out after idle breaks the workflow.
+- **High bandwidth without thinking about it.** An LLM pipeline that transfers model outputs and context windows can hit gigabytes in a single session.
+
+None of these requirements are exotic. All of them are unmet by the current market leader.
+
+---
+
+## 5. Target Audience
+
+### 5.1 Primary — The AI Builder *(MVP, Weeks 1–8)*
+
+**Who:** Developer building autonomous agents, local LLM integrations, webhook pipelines, or custom GPT actions that call back to a local service.
+
+**Where they live:** r/LocalLLaMA, r/MachineLearning, LangChain Discord, n8n community, Hacker News, AI Twitter.
+
+**Pain:** Their agent's webhook URL breaks every time they restart. Ngrok's interstitial page breaks their agent's HTTP calls. 1 GB bandwidth is gone in one afternoon of model output streaming.
+
+**What makes them switch:** Persistent URL that survives reboots + zero interstitials + JSON output mode. All three together, not just one.
+
+**How to reach them:** Post in r/LocalLLaMA with a real demo of an AI agent using TurboTunnel. Show the before (Ngrok interstitial breaking the agent) and after (TurboTunnel, agent works). Don't explain features — show a working demo.
+
+### 5.2 Secondary — The Frustrated Solo Dev
+
+**Who:** Freelancer, indie hacker, or junior developer who just wants to share a local dev server without friction.
+
+**Where they live:** r/webdev, r/learnprogramming, Twitter/X dev community, dev.to.
+
+**Pain:** Ngrok's free tier feels punitive. Warning pages embarrass them in client demos.
+
+**What makes them switch:** Zero-install SSH mode is the hook. One command, no account required, clean URL. Then they create an account for the persistent subdomain.
+
+### 5.3 Tertiary — The Gamer / IoT Developer *(Phase 2 only)*
+
+**Who:** Developer running a Minecraft server, home sensor network, or hardware prototype.
+
+**Pain:** Ngrok's UDP support is paywalled. No good free alternative exists for raw UDP forwarding.
+
+**What makes them switch:** Native UDP support on the free tier. One Reddit post in r/admincraft or r/homelab demonstrating Minecraft hosting via TurboTunnel reaches this entire audience.
+
+---
+
+## 6. Key Differentiators
+
+### 6.1 Feature Comparison
+
+| Feature | TurboTunnel (Free) | Ngrok (Free, 2026) | Cloudflare Tunnel (Free) | Tailscale Funnel |
+|---|---|---|---|---|
+| **Setup time** | 2 seconds | 30 seconds | 5–10 minutes | 10+ minutes |
+| **Transport** | QUIC + TCP fallback | TCP | QUIC (Cloudflare infra) | WireGuard |
+| **Subdomain** | Persistent, human-readable | Random, resets | Custom (requires DNS config) | Fixed (your Tailscale name) |
+| **Interstitial pages** | Zero | Mandatory | None | None |
+| **Bandwidth** | 50 GB/mo | 1 GB/mo | Unlimited | Unlimited |
+| **UDP / Gaming** | Native (10 GB sub-cap) | Paywalled | Not supported | Not supported |
+| **Zero-install mode** | SSH command | No | No | No |
+| **CLI size** | < 15 MB | ~80 MB | ~50 MB | ~25 MB |
+| **Webhook inspector** | Yes (localhost:4040) | Yes | No | No |
+| **AI agent mode** | First-class | Not supported | Not supported | Not supported |
+| **Phishing protection** | Built-in | None | Cloudflare WAF (paid) | N/A |
+| **External users** | Yes — public URL | Yes | Yes | No — mesh only |
+
+### 6.2 The Three Moments That Convert Users
+
+There are exactly three moments when a developer switches tunnel tools. TurboTunnel must win all three:
+
+**Moment 1 — First Google search.** They search "ngrok alternative" or "ngrok free tier limit." TurboTunnel must appear in the first page. This requires the "Why I left Ngrok" blog post and SEO content published on launch day.
+
+**Moment 2 — First install.** The first `tt tunnel --port 3000` must produce a working persistent HTTPS URL in under 2 seconds with no account setup required (anonymous mode with 1-hour TTL). Friction here kills conversion permanently.
+
+**Moment 3 — First frustration with the free tier.** When they hit 50 GB and get a throttle warning (not a hard stop), the upgrade prompt appears. This must feel like a fair deal, not a trap.
+
+---
+
+## 7. Functional Requirements
+
+### 7.1 Core Networking
+
+**F-NET-01: QUIC Transport with Automatic TCP Fallback**
+
+The tunnel defaults to QUIC (UDP-based) for 0-RTT connection establishment. When UDP port 443 is blocked (corporate firewalls, university Wi-Fi, carrier NAT — common, not rare), the client detects this within 500ms and falls back to TCP silently. The user never sees an error. The TUI shows "Connected (TCP)" in the status bar as the only indication.
+
+**F-NET-02: 0-RTT Connection Establishment**
+
+On QUIC, the tunnel reaches the connected state in a single round-trip for returning clients using session resumption. Cold-start connection time must be under 200ms on a 50 Mbps connection.
+
+**F-NET-03: Connection Migration**
+
+When a client's network interface changes (Wi-Fi → 5G, office → home), the QUIC connection migrates to the new IP without dropping active streams. This is native QUIC behavior via `quic-go` and requires no application-level code.
+
+**F-NET-04: HTTP/3 Multiplexing**
+
+Support a minimum of 500 simultaneous HTTP/3 streams over a single physical QUIC connection. Each stream is independently flow-controlled.
+
+**F-NET-05: Native UDP Tunneling**
+
+Support raw UDP forwarding for game servers, IoT sensors, and VoIP. UDP tunnels are available on the free tier with a 10 GB/mo sub-cap. Packet loss must not exceed 0.5% under normal operating conditions. This is Phase 2 — do not block MVP on it.
+
+**F-NET-06: Zero-Copy Data Plane**
+
+Use Linux `splice(2)` syscalls to move data from the internet to the tunnel socket without userspace copies. On TCP connections this eliminates CPU overhead for large transfers and keeps VPS costs low at scale. QUIC connections use `io.Copy` as fallback — acceptable.
+
+---
+
+### 7.2 Persistent Subdomain System
+
+**F-SUB-01: Anonymous Mode (No Account Required)**
+
+A developer who has not created an account gets a random subdomain with a 1-hour TTL. No sign-up friction on first use. This is the hook — they experience the product before they commit to an account.
+
+```bash
+# First use — no account
+tt tunnel --port 3000
+# Output: https://orange-fox-7.t-t.io (expires in 1 hour)
+```
+
+**F-SUB-02: Persistent Human-Readable Subdomains (Registered Users)**
+
+Each registered account gets a permanent subdomain assigned at signup (e.g., `arjun.t-t.io`). This subdomain does not change between sessions, reboots, or network reconnects. It persists indefinitely on the free tier. This is the reason they create an account.
+
+**F-SUB-03: Subdomain-to-Agent Routing via Redis**
+
+Subdomain-to-connection mapping lives in Redis. All edge servers read from the same Redis instance. A request to `arjun.t-t.io` hitting any global edge server finds the user's active connection regardless of which edge they connected to.
+
+**F-SUB-04: On-Demand TLS via Caddy**
+
+Caddy's `on_demand_tls` provisions free Let's Encrypt SSL certificates for any subdomain automatically on first request. Certificate provisioning completes within 5 seconds. Zero manual configuration.
+
+**F-SUB-05: Custom Domain Support (Pro Tier)**
+
+Pro users map their own domain (`api.yourcompany.com`) to their tunnel via a CNAME record. TurboTunnel handles TLS provisioning automatically.
+
+---
+
+### 7.3 Developer Experience
+
+**F-DX-01: Zero-Install SSH Mode**
+
+Any machine with SSH can tunnel without downloading a binary:
+
+```bash
+# Anonymous
+ssh -R 80:localhost:3000 anon@t-t.io
+
+# Authenticated (token in username)
+ssh -R 80:localhost:3000 tt_tok_abc123@t-t.io
+
+# Authenticated (public key on file)
+ssh -R 80:localhost:3000 tunnel@t-t.io
+```
+
+The assigned public URL prints to stdout immediately after connection. Works inside Docker containers, CI pipelines, and restricted corporate environments. This is the viral loop — one SSH command in a GitHub README reaches thousands of developers passively.
+
+**F-DX-02: The Vibe CLI**
+
+A single Go binary, under 15 MB, with a high-fidelity TUI:
+
+- Live request log: method, path, status code, response time, upstream latency
+- Real-time bandwidth meter (inbound / outbound)
+- Connection status with current subdomain URL prominently displayed
+- Single-keystroke copy of public URL to clipboard (`c` key)
+- No background daemon process — `Ctrl+C` closes the tunnel immediately
+- `--quiet` flag for CI environments (URL only, no TUI)
+
+**F-DX-03: Webhook Inspector**
+
+Local web UI at `localhost:4040`, embedded in the CLI binary via `go:embed`:
+
+- Full request and response with headers and body
+- One-click replay
+- Edit-and-replay (modify headers or body before resending)
+- JSON pretty-printing and syntax highlighting
+- WebSocket frame inspection
+- Last 500 requests retained in memory per session
+- HAR export for debugging
+
+**F-DX-04: AI Agent Mode**
+
+```bash
+tt tunnel --mode agent --port 3000
+```
+
+- Suppresses TUI entirely
+- Structured JSON output to stdout for agent parsing
+- Machine-readable startup event: `{"event":"ready","url":"https://arjun.t-t.io","port":3000,"ts":"..."}`
+- Heartbeat events every 30 seconds: `{"event":"heartbeat","active_streams":3,"bytes_proxied":182432}`
+- Forces persistent subdomain — random subdomains are not allowed in agent mode
+- `/healthz` endpoint on the local port that returns tunnel liveness status
+- Reconnects automatically on network interruption without changing the URL
+
+This mode is why the AI Builder chooses TurboTunnel over every competitor. It should be demoed in every marketing post.
+
+---
+
+### 7.4 Quality of Life Requirements
+
+**F-QOL-01: One-Command Install**
+
+```bash
+curl -sSf https://t-t.io/install | sh
+```
+
+Must work on macOS (arm64, amd64), Linux (arm64, amd64), and Windows (amd64 via WSL). Homebrew tap available from day one (`brew install turbotunnel/tap/tt`).
+
+**F-QOL-02: Auto-Update**
+
+The CLI checks for updates on startup (async, does not block tunnel). If a new version is available, it prints a single line: `Update available: tt v1.2.0 → run tt update`. Never blocks the tunnel to force an update.
+
+**F-QOL-03: Config File**
+
+```yaml
+# ~/.config/tt/config.yaml
+subdomain: arjun
+region: auto        # or: in, eu, us
+default_port: 3000
+inspector: true
+quiet: false
+```
+
+All CLI flags are also settable in config. CLI flags override config.
+
+---
+
+## 8. Non-Functional Requirements
+
+| Requirement | Target | Notes |
+|---|---|---|
+| **Tunnel setup latency (cold start)** | < 2 seconds | From `tt tunnel` to URL printed |
+| **QUIC 0-RTT reconnect** | < 200ms | For returning clients with session cache |
+| **TCP fallback trigger** | < 500ms | From QUIC failure to TCP attempt |
+| **Edge server uptime** | 99.9% monthly | ~44 minutes downtime/month acceptable in Phase 1 |
+| **Webhook Inspector load** | < 500ms | Embedded SPA served from binary |
+| **CLI binary size** | < 15 MB | All platforms, no UPX required |
+| **Phishing scan latency** | < 100ms | Non-blocking, async — must not slow proxying |
+| **Max concurrent tunnels (Phase 1)** | 1,000 | Single CX31 node |
+| **Max concurrent tunnels (Phase 2)** | 10,000 per edge node | CCX23 with splice(2) |
+| **Redis lookup latency** | < 1ms p99 | Hot path, must be fast |
+| **Anonymous tunnel TTL** | 1 hour | Encourages account creation without blocking use |
+
+---
+
+## 9. Technical Architecture
+
+### 9.1 Technology Choices
+
+| Component | Technology | Rationale |
+|---|---|---|
+| **Client CLI** | Go 1.22+ | Small binary, excellent quic-go library, cross-platform |
+| **Edge Server** | Go 1.22+ | Same codebase as client, splice(2) access, goroutine concurrency |
+| **TLS Termination** | Caddy | On-demand TLS, battle-tested, minimal config |
+| **Routing State** | Redis (Sentinel → Cluster) | Sub-millisecond lookups, horizontal scaling |
+| **Database** | PostgreSQL 16 (self-hosted) | Full control, no managed service dependency, WAL backups |
+| **Connection Pooling** | PgBouncer (transaction mode) | Handles many goroutine connections on few Postgres connections |
+| **Backup** | Barman (WAL streaming) | Point-in-time recovery, RPO < 5 minutes |
+| **SSH Gateway** | Go (golang.org/x/crypto/ssh) | Zero-install mode without external sshd |
+| **Phishing Detector** | Go (HTML parser, rule-based) | No ML dependency, < 5ms per page, async |
+| **TUI** | Bubbletea + Lipgloss | Industry standard for Go TUI, good defaults |
+| **Log collector** | Vector | Lightweight, self-hosted, routes to Loki |
+| **Metrics** | Prometheus + Grafana | Self-hosted, no cloud dependency |
+
+### 9.2 Infrastructure (Phase 1 — Two Nodes, Not One)
+
+```
+Node 1 — Edge (Hetzner CX31, 4 vCPU, 8GB, €10/mo)
+├── Caddy             (TLS termination, ports 80/443)
+├── TurboTunnel edge  (Go binary, port 8080 internal)
+├── Redis             (single instance, AOF + RDB)
+└── Vector            (log collector)
+
+Node 2 — Data (Hetzner CX21, 2 vCPU, 4GB, €5/mo)
+├── PostgreSQL 16     (primary, private interface only)
+├── PgBouncer         (connection pooler, transaction mode)
+└── Barman            (WAL archiving to Hetzner Object Store)
+
+Cloudflare — DNS + DDoS protection (free tier)
+Hetzner Object Store — WAL backups + webhook logs (~€2/mo)
+
+Total Phase 1 cost: ~€17/mo (~$19/mo)
+```
+
+Postgres and the edge server are on separate nodes deliberately. A slow VACUUM or a heavy query on the same machine as the edge server will spike CPU and drop tunnel throughput. €5/mo for the separation is not optional.
+
+### 9.3 Architecture Overview
+
+```
+Developer's Machine
+─────────────────────────────────────────────────────
+[ Local App :3000 ] → [ tt CLI ] → [ localhost:4040 ]
+                           │         (Webhook Inspector)
+                     QUIC (default)
+                     TCP  (silent fallback)
+                           │
+─────────────────────────────────────────────────────
+TurboTunnel Edge (Node 1)
+─────────────────────────────────────────────────────
+                           │
+                    [ Caddy — TLS ]
+                           │
+                    [ Go Router ]
+                    Auth → Rate Limit → Abuse Check
+                           │
+                    [ splice(2) data plane ]
+                           │
+                    [ Redis — subdomain lookup ]
+                           │
+─────────────────────────────────────────────────────
+Data Layer (Node 2)
+─────────────────────────────────────────────────────
+                    [ PgBouncer ]
+                           │
+                    [ PostgreSQL 16 ]
+                           │
+                    [ Barman → Object Store ]
+─────────────────────────────────────────────────────
+
+End User / AI Agent → https://arjun.t-t.io
+```
+
+### 9.4 Known Tradeoffs — Documented, Not Hidden
+
+**Redis as single point of failure (Phase 1):** A Redis crash takes down all routing. Mitigation: Redis Sentinel (1 master + 1 replica + 1 sentinel) from Phase 1. On Redis unavailability, edge serves from a local in-process LRU cache for 5 seconds, buying time for Redis to restart. Clients auto-reconnect on reconnect signal.
+
+**QUIC fallback adds engineering time:** ~3 weeks extra. Non-negotiable. UDP 443 is blocked on corporate networks, universities, and many mobile carriers. Shipping QUIC-only would make TurboTunnel broken for a significant percentage of users.
+
+**Let's Encrypt rate limits:** 50 certificates per registered domain per week. Acceptable in Phase 1. Migration to wildcard `*.t-t.io` is required before Phase 2 launch when user count grows.
+
+**Self-hosted Postgres ops overhead:** Lower than perceived. Postgres is stable software. The config is fully specified in the architecture document. Barman handles backups. PgBouncer handles pooling. Total ops overhead is < 30 minutes/month once configured.
+
+---
+
+## 10. Security & Abuse Prevention
+
+### 10.1 Phishing Detection
+
+Runs on the response path (reading what the developer's app serves, not what the user sends). Async — does not block proxying.
+
+```
+HTML response received
+    │
+    ├── Not text/html? → skip
+    │
+    └── Extract: <title>, form fields, input types, favicon hash
+            │
+        Rule engine (Go, < 5ms):
+            ├── Brand name in title matches known list (Google, Microsoft, PayPal, banks)
+            ├── Login form fingerprint (password + email fields together)
+            └── Domain mismatch (looks like Google but is not google.com)
+            │
+        Score 0–100:
+            ├── < 60  → pass
+            ├── 60–85 → log + async email warning to account owner
+            └── > 85  → block response (451), suspend account, log for review
+```
+
+Pen testers and security researchers can apply for a verified researcher flag that disables phishing blocking. Requires identity verification. This is not a loophole — it is a legitimate use case and must be handled with a real process, not ignored.
+
+### 10.2 Abuse Response Playbook
+
+| Incident | Detection | Automated Response | Manual Review |
+|---|---|---|---|
+| Phishing (high confidence >85%) | Phishing scanner | Tunnel terminated, account suspended | Yes — within 24h |
+| Phishing (medium 60–85%) | Phishing scanner | Email warning to owner | If 2nd offense |
+| CSAM | Hash-based (PhotoDNA-compatible) | Immediate termination + law enforcement report | Yes — mandatory, no appeal |
+| Malware distribution | URL reputation API | Tunnel blocked, account flagged | Yes — within 48h |
+| Spam / mass requests | Rate limiter | Throttle 1h | No |
+| DMCA complaint | Manual report intake | Hold tunnel pending review | Yes |
+
+All incidents logged immutably for 90 days minimum. Account holders receive written suspension notice with appeal path (except CSAM).
+
+### 10.3 Rate Limiting
+
+Sliding window counter in Redis. Applied per subdomain, not per IP.
+
+| Plan | Req/sec | Burst |
+|---|---|---|
+| Anonymous | 10 | 20 |
+| Free | 100 | 200 |
+| Pro | 1,000 | 2,000 |
+| Team | 5,000 | 10,000 |
+
+Headers on every response: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`.
+
+### 10.4 TLS Passthrough (Private Mode)
+
+```bash
+tt tunnel --mode private --port 3000
+```
+
+TLS terminated on the client's machine. The server moves encrypted bytes without reading them. Incompatible with Webhook Inspector by design. Appeals to the privacy-conscious and Web3 audience. Phase 3 feature — do not block MVP on it.
+
+---
+
+## 11. Monetization Strategy
+
+### 11.1 Reality Check on Timeline
+
+At 2.5% free-to-pro conversion:
+- 1,000 free users → 25 Pro → $175/mo
+- 5,000 free users → 125 Pro → $875/mo
+- 20,000 free users → 500 Pro → $3,500/mo
+- 40,000 free users → 1,000 Pro → $7,000/mo
+
+Reaching 40,000 active free users from zero realistically takes 18–24 months with consistent marketing. This is the actual plan. Stay employed at Cedar Gate until month 18 at minimum. The product does not need to replace your salary — it needs to prove the model. When it hits $3,000–4,000 MRR consistently for 3 months, that is the signal to evaluate next steps.
+
+### 11.2 Free Tier (Designed to Convert, Not to Block)
+
+| Limit | Value | Purpose |
+|---|---|---|
+| Anonymous TTL | 1 hour | Hook them before they commit |
+| Bandwidth | 50 GB/mo | Genuinely usable — no accidental overages |
+| Persistent subdomains | 1 | Enough to get hooked |
+| Concurrent tunnels | 3 | Covers a typical solo workflow |
+| Requests/sec | 100 | Blocks abuse, irrelevant to real use |
+| SSH mode | ✅ Included | Acquisition channel — no binary required |
+| UDP tunnels | ✅ Included (10 GB sub-cap) | Differentiator vs every competitor |
+| Webhook inspector | ✅ Included | Makes free tier genuinely better than competitors |
+
+### 11.3 Pro Tier — $7/mo (billed in USD, worldwide)
+
+| Feature | Value |
+|---|---|
+| Bandwidth | 500 GB/mo |
+| Custom domains | Up to 5 |
+| Concurrent tunnels | 20 |
+| Region pinning | India, EU, US East |
+| Requests/sec | 1,000 |
+| SLA | 99.9% uptime commitment |
+| Priority support | Email, 24h response |
+| Overage | $0.008/GB after 500 GB |
+
+### 11.4 Team Tier — $25/mo per 5 seats
+
+| Feature | Value |
+|---|---|
+| All Pro features | ✅ |
+| Shared subdomains | Team members share tunnel URLs |
+| Access control | Who can create tunnels |
+| Audit log | Full request history export |
+| SSO | Google Workspace / GitHub Org |
+
+### 11.5 Overage Policy (Not a Hard Wall)
+
+Free tier users who exceed 50 GB get a 7-day grace period with a throttle to 1 Mbps (not termination) and an upgrade prompt. Hard cutoffs create churn and anger. Throttles create conversions. The user's tunnel still works — slowly. That is the upgrade trigger.
+
+### 11.6 Why $7/mo
+
+Ngrok Pro is $8/mo. Being $1 cheaper matters psychologically for budget-conscious developers. Being cheaper while offering more on the free tier (50 GB vs 1 GB) creates a compelling story. Do not go lower — $5/mo signals "hobbyist project" and makes enterprise customers nervous. $7/mo is the sweet spot.
+
+---
+
+## 12. Go-To-Market Strategy
+
+This section did not exist in earlier versions of the PRD. It is now the most important section. Building the product is the easy half.
+
+### 12.1 Pre-Launch (Weeks 1–6, While Building)
+
+**Own the search queries before you launch.**
+
+Write and publish these blog posts/pages while the product is being built:
+- "Ngrok alternatives in 2026 — a developer's honest comparison" (targets: "ngrok alternative", "ngrok free tier")
+- "Why Ngrok's interstitial page breaks AI agents" (targets: "ngrok interstitial", "ngrok warning page")
+- "How to give your local LLM a public webhook URL" (targets: "local llm webhook", "ai agent webhook tunnel")
+- "Minecraft server without port forwarding in 2026" (targets: "minecraft server tunnel", "ngrok minecraft")
+
+These posts should exist and be indexed before launch day. They require no product to write — they just need to be honest, useful, and mention TurboTunnel at the end.
+
+**Build in public on Twitter/X.**
+
+Post weekly progress threads starting from Week 1. "Building a Ngrok alternative in Go — Week 1" posts get real engagement from the developer community. Show code, show screenshots, show problems you solved. This builds an audience that is warm by launch day.
+
+### 12.2 Launch Strategy (Week 8)
+
+**Launch order matters. Do not launch everywhere at once.**
+
+1. **Day 1: r/LocalLLaMA** — Post a demo of an AI agent using TurboTunnel. Show the Ngrok interstitial breaking the agent, then show TurboTunnel working cleanly. Ask for feedback. Do not post "I built a thing" — post "I solved a problem you have."
+
+2. **Day 3: Hacker News Show HN** — "Show HN: TurboTunnel — Ngrok alternative with QUIC, 50 GB free, and AI agent mode." HN rewards technical depth. Link the architecture document.
+
+3. **Day 5: r/selfhosted** — Focus on the self-hosting angle and the open-source SSH mode. This community appreciates no-vendor-lock-in positioning.
+
+4. **Day 7: Product Hunt** — By now you have early users and GitHub stars. Product Hunt cares about momentum. Launching here last means you have social proof.
+
+5. **Week 3: r/admincraft (Minecraft)** — Specific post about UDP tunnel for Minecraft servers. This community is large, underserved, and highly word-of-mouth.
+
+### 12.3 The SSH Command as Viral Loop
+
+The single most important distribution mechanism is this one line appearing in GitHub READMEs:
+
+```bash
+# Expose your local server publicly (no install required)
+ssh -R 80:localhost:3000 tunnel@t-t.io
+```
+
+Every developer who copies this into their project's README passively markets TurboTunnel to everyone who reads that README. Actively encourage this:
+- Make the SSH mode the first example in all documentation
+- Write a blog post specifically titled "Share your local dev server with one SSH command"
+- Add a badge that projects can put in their README: `[![TurboTunnel](badge)](https://t-t.io)`
+
+### 12.4 Content That Compounds Over Time
+
+These are not one-off posts — they are assets that generate traffic indefinitely:
+
+| Content | Target keyword | Expected monthly search volume |
+|---|---|---|
+| "Ngrok alternative" comparison page | ngrok alternative | High |
+| "ngrok free tier limits" explainer | ngrok free tier | High |
+| "expose localhost" tutorial | expose localhost | High |
+| "webhook testing local" guide | webhook local testing | Medium |
+| "ai agent webhook url" tutorial | ai agent webhook | Growing |
+| "minecraft server no port forwarding" | minecraft tunnel | Medium |
+
+### 12.5 What Not to Do
+
+- **Do not run paid ads.** Developer tools do not convert from ads. Word of mouth and SEO are the only channels that work at this stage.
+- **Do not launch on all channels simultaneously.** Spreading thin means poor performance everywhere. Sequence the launches.
+- **Do not wait for the product to be perfect.** An 80% product launched in Week 8 with real users is worth more than a 100% product launched in Week 24 with none.
+- **Do not disappear after launch month.** The teams that win developer tools post consistently for 12+ months. One launch post is not a marketing strategy.
+
+---
+
+## 13. Roadmap
+
+### Phase 1 — MVP (Weeks 1–8) — Ship it ugly
+
+**Goal:** A developer can run `tt tunnel --port 3000` and get a persistent HTTPS URL in under 2 seconds, with no interstitial page, that survives a laptop sleep/wake cycle.
+
+**The definition of done is not "feature complete." It is "10 real developers are using it daily."**
+
+Deliverables:
+- QUIC tunnel with silent TCP fallback
+- Persistent subdomain (1 per registered account)
+- Anonymous mode (1-hour TTL, no account)
+- Zero-install SSH mode with token auth
+- TUI CLI (no webhook inspector yet — that is Phase 2)
+- On-demand TLS via Caddy
+- Redis routing (single instance + Sentinel)
+- Self-hosted Postgres + PgBouncer + Barman
+- Phishing detection (rule-based only)
+- Public status page (`status.t-t.io`)
+- One-command install script
+- "Why I left Ngrok" blog post live on launch day
+
+**What is explicitly NOT in Phase 1:**
+- Webhook inspector (too much work, not blocking for AI builder use case)
+- UDP tunnels (Phase 2)
+- Multi-region (Phase 2)
+- Billing (Phase 3)
+- Custom domains (Phase 3)
+
+---
+
+### Phase 2 — Growth (Weeks 9–20)
+
+**Goal:** 10,000 active free users. The definition of "active" is at least one tunnel session in the last 30 days.
+
+Deliverables:
+- Webhook Inspector (`localhost:4040`)
+- AI Agent Mode (`--mode agent`)
+- UDP tunnel support (10 GB/mo free cap)
+- Multi-region edge (India, EU, US East) — India first because that is your lowest-latency region
+- Redis Cluster (3 shards)
+- Wildcard TLS certificate migration
+- Auto-update in CLI
+- GitHub Actions integration (`uses: turbotunnel/action@v1`)
+
+Launch milestones:
+- 1,000 users → HN Show HN post
+- 5,000 users → "We hit 5,000 developers" blog post with usage stats
+- 10,000 users → Product Hunt relaunch
+
+---
+
+### Phase 3 — Monetization (Weeks 21–36)
+
+**Goal:** $3,000 MRR sustainably. This is the proof of concept, not the ceiling.
+
+Deliverables:
+- Stripe billing integration (Pro and Team tiers)
+- Custom domain support (CNAME → tunnel)
+- Region pinning for Pro users
+- TLS Passthrough (Private Mode)
+- IP allowlisting per tunnel
+- Usage-based overage system (throttle, not termination)
+- Team tier (SSO, shared subdomains, audit log)
+
+---
+
+### Phase 4 — Scale (Month 9+)
+
+**Goal:** $7,000–10,000 MRR. Re-evaluate employment status at this point.
+
+Deliverables:
+- Enterprise tier (SOC 2 planning, SLAs, dedicated edge nodes)
+- Terraform / Pulumi provider
+- API for programmatic tunnel management
+- Self-hosted / on-premises option for air-gapped environments
+- SDK for Go, Python, Node.js (programmatic tunnel creation from code)
+
+---
+
+## 14. Financial Reality & Personal Goals
+
+This section is unusual for a PRD. It exists because the product strategy cannot be separated from the personal context of the founder.
+
+### 14.1 The Parallel Tracks
+
+**Track 1 — Cedar Gate (day job):** Pays living expenses. Provides healthcare analytics domain knowledge. Must not be neglected to the point of job loss. Sustainable pace: TurboTunnel gets evenings (2–3 hours/day) and weekends (full days).
+
+**Track 2 — TurboTunnel (product):** Builds the asymmetric upside. The salary is the raw material. The product is where the compounding happens.
+
+**Track 3 — Investment (parallel to both):** A fixed amount from Cedar Gate salary auto-invested monthly into index funds (Nifty 50 + S&P 500 split). Set it up once, automate it, do not touch it. This is the retirement track that runs regardless of whether TurboTunnel succeeds.
+
+### 14.2 Revenue Milestones and What They Mean
+
+| MRR | What it means | Decision point |
+|---|---|---|
+| $500/mo | Proof the model works | Keep building, keep the job |
+| $1,500/mo | Real signal, growing consistently | Invest more time in TurboTunnel evenings |
+| $3,500/mo | Covers ~50% of a comfortable Nepal/India lifestyle | Start thinking seriously about next step |
+| $7,000/mo | Full replacement of a mid-level developer salary in India | Serious conversation about leaving Cedar Gate |
+| $10,000/mo | Financial independence begins at Indian cost of living | Exit employment if that is the goal |
+
+### 14.3 The Honest Risk
+
+The most likely failure mode is not technical. It is one of these three:
+
+- **Building without distributing.** Shipping Phase 1 and then waiting for users to find it. They will not.
+- **Burning out at Cedar Gate with nothing left for evenings.** If the day job becomes untenable, TurboTunnel dies with it. Protect your energy.
+- **Trying to serve every audience at once.** The AI Builder beachhead must be won before expanding to IoT, gaming, or enterprise. Spreading thin means winning nothing.
+
+---
+
+## 15. Open Questions
+
+| Question | Owner | Must Resolve By |
+|---|---|---|
+| Is `t-t.io` available? Fallback domain if not? | Founder | Before Phase 1 Week 1 |
+| PhotoDNA (CSAM detection) — Phase 1 or Phase 2? Legal obligation research needed | Founder | Week 1 |
+| QUIC fallback 500ms window — validate against Nepal/India carrier tests specifically | Engineering | Week 4 |
+| Researcher exemption process for phishing detection — what does identity verification look like? | Product | Phase 1 design |
+| Barman backup test cadence — monthly restore test to throwaway node | Engineering | Week 6 setup |
+| GitHub Actions integration — `uses: turbotunnel/action@v1` — is this Phase 2 or Phase 1? | Product | Week 4 |
+| Which Indian edge region first — Mumbai or Bangalore? Ping test from Nepal required | Engineering | Phase 2 planning |
+
+---
+
+## 16. Out of Scope
+
+Items that will never be built, to prevent scope creep:
+
+- **Browser extension** — not a tunnel product
+- **VPN functionality** — different threat model, different product entirely
+- **Windows native GUI app** — CLI and web dashboard only; GUI is a Phase 4 maybe
+- **Mobile SDK** — not the target audience
+- **Real-time collaboration** — not a dev platform play
+- **Paid advertising** — developer tools do not convert from ads at this stage
+- **Raising VC funding** — this is a bootstrapped product by design; VC would require a different strategy and a different life
+
+---
+
+*End of Document — Version 3.0*
+
+*This PRD is a living document. It should be updated when the market teaches you something new. The most dangerous PRD is one that is written once and never revisited.*

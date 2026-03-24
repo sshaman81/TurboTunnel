@@ -1,0 +1,7 @@
+{
+  "listen_addr": ":8080",
+  "public_addr": ":9080",
+  "public_tls_addr": ":9443",
+  "redis_addr": "127.0.0.1:6379",
+  "database_dsn": "postgres://localhost:5432/turbotunnel?sslmode=disable"
+}
